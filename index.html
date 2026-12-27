@@ -1,123 +1,445 @@
 <!DOCTYPE html>
-<title>Hat</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+<title>Hat Tiling – Aperiodic Monotile Playground</title>
+<meta name="description" content="Play with the hat, the aperiodic monotile, in your browser. Grow the tiling by substitution, morph it from chevron to hat to comet, and place hats by hand.">
+<meta name="author" content="monman53">
+<link rel="canonical" href="https://monman53.github.io/hat/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hat Tiling">
+<meta property="og:title" content="Hat Tiling – Aperiodic Monotile Playground">
+<meta property="og:description" content="Play with the hat, the aperiodic monotile, in your browser. Grow the tiling by substitution, morph it from chevron to hat to comet, and place hats by hand.">
+<meta property="og:url" content="https://monman53.github.io/hat/">
+<meta property="og:image" content="https://monman53.github.io/hat/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A plane tiled with white hats and a few blue mirrored ones">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Hat Tiling",
+    "url": "https://monman53.github.io/hat/",
+    "image": "https://monman53.github.io/hat/og.png",
+    "description": "Play with the hat, the aperiodic monotile, in your browser. Grow the tiling by substitution, morph it from chevron to hat to comet, and place hats by hand.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "monman53", "url": "https://github.com/monman53" },
+    "license": "https://opensource.org/license/mit",
+    "keywords": "hat tile, aperiodic monotile, einstein problem, tiling, tessellation, substitution tiling, chevron, comet"
+}
+</script>
+
+<!-- Google Analytics (production host only) -->
+<script>
+  if (location.hostname === 'monman53.github.io') {
+    var gaScript = document.createElement('script');
+    gaScript.async = true;
+    gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-E9ZG1KHTVT';
+    document.head.appendChild(gaScript);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-E9ZG1KHTVT');
+  }
+</script>
 
 <style>
-    body {
+    /* Same look as geometric-sculpture-designer: neutral greys only */
+    :root {
+        color-scheme: light dark;
+        --bg: #fff;
+        --fg: #111;
+        --muted: #666;
+        --line: #ddd;
+        --hint: #e5383b;
+        font: 13px/1.4 system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #1a1a1a;
+            --fg: #eee;
+            --muted: #999;
+            --line: #3a3a3a;
+        }
+    }
+
+    * {
+        box-sizing: border-box;
         margin: 0;
     }
 
-    svg {
-        transform: scaleY(-1);
+    html,
+    body,
+    #app {
+        height: 100%;
     }
 
-    polygon {
-        stroke-width: 0.1;
+    body {
+        color: var(--fg);
+        background: var(--bg);
+    }
+
+    #app {
+        display: flex;
+        flex-direction: column;
+    }
+
+    [v-cloak] {
+        visibility: hidden;
+    }
+
+    button {
+        font: inherit;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 2px 8px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    button:hover:enabled {
+        border-color: var(--muted);
+    }
+
+    button:disabled {
+        color: var(--muted);
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    button.on {
+        color: var(--bg);
+        background: var(--fg);
+        border-color: var(--fg);
+    }
+
+    input {
+        accent-color: var(--fg);
+    }
+
+    input[type='range'] {
+        width: 110px;
+    }
+
+    label,
+    output,
+    .group {
+        color: var(--muted);
+    }
+
+    /* Always one row: where it does not fit, it scrolls sideways */
+    header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    header,
+    header * {
+        flex-shrink: 0;
+    }
+
+    .group,
+    label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .count {
+        min-width: 16px;
+        text-align: center;
+    }
+
+    .value {
+        width: 38px;
+    }
+
+    .play {
+        min-width: 48px;
+    }
+
+    .github {
+        display: flex;
+        margin-left: auto;
+        color: var(--muted);
+    }
+
+    .github:hover {
+        color: var(--fg);
+    }
+
+    .tools {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        padding: 8px 12px;
+    }
+
+    @media (max-width: 700px) {
+        .tools {
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .tools>* {
+            flex-shrink: 0;
+        }
+    }
+
+    .tools>output {
+        margin-left: auto;
+    }
+
+    #view-menu {
+        position: fixed;
+        inset: auto;
+        padding: 8px 12px;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+    }
+
+    #view-menu label {
+        padding: 3px 0;
     }
 
     #stage {
         position: relative;
-    }
-
-    #svg-wrapper,
-    #toolbar {
-        position: absolute;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
     }
 
     #main-svg {
-        overflow: hidden;
-        display: block;
+        position: absolute;
+        inset: 0;
+        transform: scaleY(-1);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
     }
 
-    #toolbar {
-        padding: 0.5em;
-        color: white;
-        background-color: #0007;
+    #main-svg:active {
+        cursor: grabbing;
+    }
+
+    polygon {
+        fill: var(--bg);
+        stroke: var(--fg);
+        stroke-width: 0.1;
+        stroke-linejoin: round;
+    }
+
+    polygon.flipped {
+        fill: DodgerBlue;
+    }
+
+    .hat {
+        cursor: move;
+    }
+
+    .hat.selected {
+        stroke-width: 0.2;
+    }
+
+    .hat.selected:not(.flipped) {
+        fill: color-mix(in srgb, var(--fg) 15%, var(--bg));
+    }
+
+    .knob {
+        cursor: grab;
+    }
+
+    .knob:active {
+        cursor: grabbing;
+    }
+
+    .knob circle {
+        fill: var(--bg);
+        stroke: var(--fg);
+    }
+
+    .knob .reach {
+        fill: transparent;
+        stroke: none;
+    }
+
+    .knob line {
+        stroke: var(--muted);
+    }
+
+    .hat.misplaced {
+        stroke: var(--hint);
+    }
+
+    .overlap {
+        fill: var(--hint);
+        fill-opacity: 0.8;
+        stroke: none;
+        pointer-events: none;
+    }
+
+    .grid {
+        fill: none;
+        stroke: var(--line);
+    }
+
+    /* Floats next to the selected hats */
+    .actions {
+        position: absolute;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+    }
+
+    circle {
+        fill: var(--fg);
+    }
+
+    .hint {
+        position: absolute;
+        bottom: 8px;
+        left: 12px;
+        right: 12px;
+        color: var(--muted);
+        pointer-events: none;
+        user-select: none;
     }
 </style>
+</head>
 
-<div id="app">
-    <div id="stage">
-        <div id="svg-wrapper">
-            <svg id="main-svg" :view-box.camel="svgViewBox" :width="width" :height="height"
-                @pointerdown="pointerDownHandler" @pointermove="pointerMoveHandler" @pointerup="pointerUpHandler"
-                @wheel="wheelHandler" @dblclick="createHat">
-                <g v-if="mode == 'free'">
-                    <polygon v-for="(hat, i) in hats" :points="getPolylinePoints(hat).svgPoints" fill="white"
-                        :stroke="hat.selected ? 'black' : 'gray'" @pointerdown="hatSelect($event, hat, i)"
-                        @dblclick="hatReflect($event, hat)" />
+<body>
+<noscript>
+    <h1>Hat Tiling</h1>
+    <p>A playground for the hat, the aperiodic monotile: grow the tiling by substitution, change the shape of the tile and place hats by hand. It needs JavaScript.</p>
+</noscript>
+<div id="app" v-cloak>
+    <header>
+        <div class="group">
+            <button :class="{ on: mode == 'substitution' }" @click="mode = 'substitution'">Substitution</button>
+            <button :class="{ on: mode == 'free' }" @click="mode = 'free'">Free</button>
+        </div>
+        <template v-if="mode == 'substitution'">
+            <div class="group">
+                Iteration
+                <button aria-label="Fewer iterations" :disabled="iteration == 0" @click="iteration--">−</button>
+                <output class="count">{{iteration}}</output>
+                <button aria-label="More iterations" :disabled="iteration == maxIteration" @click="iteration++">+</button>
+            </div>
+            <div class="group">
+                <label>Shape
+                    <input type="range" min="0" max="1" step="0.001" v-model.number="a">
+                </label>
+                <output class="value">{{a.toFixed(3)}}</output>
+                <button title="a = 0" @click="a = 0">Chevron</button>
+                <button title="a = 0.5" @click="a = 0.5">Hat</button>
+                <button title="a = 1" @click="a = 1">Comet</button>
+                <button class="play" :class="{ on: animating }" title="Move through all shapes"
+                    @click="toggleAnimation">{{animating ? 'Stop' : 'Play'}}</button>
+            </div>
+        </template>
+        <a class="github" href="https://github.com/monman53/hat" target="_blank" rel="noopener" title="GitHub"
+            aria-label="GitHub">
+            <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+            </svg>
+        </a>
+    </header>
+    <div class="tools">
+        <template v-if="mode == 'free'">
+            <button title="Or double-click the board" @click="addHat(cx, cy, true)">Add hat</button>
+            <button title="Ctrl+Z" :disabled="!undoStack.length" @click="undo">Undo</button>
+            <button title="Ctrl+Shift+Z" :disabled="!redoStack.length" @click="redo">Redo</button>
+            <button title="Show the kite grid" :class="{ on: options.showGrid }"
+                @click="options.showGrid = !options.showGrid">Grid</button>
+            <button title="Show in red what cannot be part of a tiling" :class="{ on: options.showHints }"
+                @click="options.showHints = !options.showHints">Hints</button>
+        </template>
+        <button title="Put view, shape and iteration back" @click="reset">Reset</button>
+        <template v-if="mode == 'substitution'">
+            <button ref="viewButton" popovertarget="view-menu">View ▾</button>
+            <div id="view-menu" popover @beforetoggle="placeMenu">
+                <label title="Keep the tiling in place while the shape changes">
+                    <input type="checkbox" v-model="options.normalize"> Cancel scale/rotation
+                </label>
+                <label title="Point at a node to see its coordinates">
+                    <input type="checkbox" v-model="options.showNodes"> Nodes
+                </label>
+            </div>
+        </template>
+        <output title="Pixels per unit">Scale {{humanReadable(scale)}}</output>
+    </div>
+    <div id="stage" ref="stage">
+        <svg id="main-svg" :view-box.camel="svgViewBox" :width="width" :height="height"
+            @pointerdown="pointerDownHandler" @pointermove="pointerMoveHandler" @pointerup="pointerUpHandler"
+            @pointercancel="pointerUpHandler" @wheel="wheelHandler" @dblclick="doubleClickHandler">
+            <g v-if="mode == 'free'">
+                <g v-if="options.showGrid && scale >= 6">
+                    <pattern id="kites" patternUnits="userSpaceOnUse" width="3" :height="Math.sqrt(3)">
+                        <path class="grid" :d="kiteGridPath" :stroke-width="1 / scale" />
+                    </pattern>
+                    <rect v-bind="viewRect" fill="url(#kites)" />
                 </g>
-                <g v-if="mode == 'substitution'">
-                    <polygon v-for="(hat, i) in hats2" :points="getPolylinePoints(hat).svgPoints" :fill="hat.color"
-                        stroke="black" />
-                    <g v-if="options.showNodes">
-                        <g v-for="(hat, i) in hats2">
-                            <g v-for="node in getPolylinePoints(hat).nodes">
-                                <circle :cx="node.ev.x" :cy="node.ev.y" r="0.1" @mouseover="coord = node.v" />
-                            </g>
+                <polygon v-for="hat in freeHats.others" :key="hat.id" :data-id="hat.id" class="hat"
+                    :points="getPolylinePoints(hat).svgPoints" :class="{ flipped: hat.flipped, misplaced: hat.misplaced }" />
+                <polygon v-for="hat in freeHats.selected" :key="hat.id" :data-id="hat.id" class="hat selected"
+                    :points="getPolylinePoints(hat).svgPoints" :class="{ flipped: hat.flipped, misplaced: hat.misplaced }" />
+                <path v-if="options.showHints" class="overlap" :d="overlapPath" />
+                <g v-if="knob" class="knob">
+                    <line :x1="knob.x0" :y1="knob.y0" :x2="knob.x" :y2="knob.y" :stroke-width="1 / scale" />
+                    <circle :cx="knob.x" :cy="knob.y" :r="6 / scale" :stroke-width="1.5 / scale" />
+                    <circle class="reach" data-knob="1" :cx="knob.x" :cy="knob.y" :r="16 / scale">
+                        <title>Turn to rotate</title>
+                    </circle>
+                </g>
+            </g>
+            <g v-if="mode == 'substitution'">
+                <polygon v-for="(hat, i) in hats2" :points="getPolylinePoints(hat).svgPoints"
+                    :class="{ flipped: hat.flipped }" />
+                <g v-if="options.showNodes">
+                    <g v-for="(hat, i) in hats2">
+                        <g v-for="node in getPolylinePoints(hat).nodes">
+                            <circle :cx="node.ev.x" :cy="node.ev.y" r="0.15" @mouseover="coord = node.v" />
                         </g>
                     </g>
                 </g>
-            </svg>
+            </g>
+        </svg>
+        <div v-if="mode == 'free' && selected.length && !drag" class="actions" :style="actionsStyle">
+            <button title="F, or double-click the hat" @click="flipSelected">Flip</button>
+            <button title="D" @click="duplicateSelected">Duplicate</button>
+            <button title="Delete" @click="deleteSelected">Delete</button>
         </div>
-        <div id="toolbar">
-            <div>
-                <fieldset>
-                    <legend>Mode</legend>
-                    <label>
-                        <input type="radio" value="substitution" v-model="mode" />
-                        substitution
-                    </label>
-                    <label>
-                        <input type="radio" value="free" v-model="mode" />
-                        free
-                    </label>
-                </fieldset>
-            </div>
-            <div v-if="mode == 'substitution'">
-                <fieldset>
-                    <legend>Iteration</legend>
-                    <button @click="iteration = Math.max(0, iteration - 1)">-</button>
-                    {{iteration}}
-                    <button @click="iteration = iteration + 1">+</button>
-                </fieldset>
-                <fieldset>
-                    <legend>a</legend>
-                    {{humanReadable(a)}}<br>
-                    <label>
-                        <input type="range" min="0" max="1" step="0.001" v-model.number="a">
-                    </label>
-                    <br>
-                    <button @click="a = 0">0</button>
-                    <button @click="a = 0.5">0.5</button>
-                    <button @click="a = 1">1</button>
-                </fieldset>
-            </div>
-            <fieldset>
-                <legend>Scale</legend>
-                {{humanReadable(scale)}}
-            </fieldset>
-            <fieldset>
-                <legend>Options</legend>
-                <label v-if="mode == 'substitution'">
-                    <input type="checkbox" v-model="options.showNodes">
-                    Show nodes
-                    <br>
-                </label>
-                <div>
-                    <button @click="reset">Reset</button>
-                </div>
-            </fieldset>
-            <div v-if="mode == 'substitution'">
-                <fieldset v-if="options.showNodes">
-                    <legend>Node info</legend>
-                    {{coord}}
-                </fieldset>
-            </div>
-        </div>
+        <p class="hint">{{hint}}</p>
     </div>
 </div>
 
-<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/vue@3.5.48/dist/vue.global.prod.js" integrity="sha384-MEKlxmyEkre22xYo0/89HAPNUXQBZzPuW+vG+2gDdv9wGGt0pIVOINMTvMcZBCuy" crossorigin="anonymous"></script>
 <script src="affine.js"></script>
 <script>
     const { createApp } = Vue
@@ -143,8 +465,142 @@
     const cos60 = Math.cos(deg60);
     const sin60 = Math.sin(deg60);
 
-    const scale0 = 16;
+    // Vertices are a*A + b*B with b = 1-a. Over a whole patch B stays within a
+    // bounded distance of c*A, where c = (3 - i*sqrt(15))/4 (found numerically),
+    // so changing a scales and rotates the tiling by z(a) = a + (1-a)*c.
+    // Returns z(0.5)/z(a) as [re, im], which cancels that motion.
+    const normalizer = (a) => {
+        const s = Math.sqrt(15);
+        const zr = a + (1 - a) * 3 / 4;
+        const zi = -(1 - a) * s / 4;
+        const r0 = 7 / 8;
+        const i0 = -s / 8;
+        const d = zr * zr + zi * zi;
+        return [(r0 * zr + i0 * zi) / d, (i0 * zr - r0 * zi) / d];
+    };
+
+    // Free mode draws hats with a = b = 0.5, where the a and b parts of a
+    // coordinate can be added up to one integer point [x, y] in the 60 degree basis.
+    // Hats can be put on any integer point, also where they cannot belong to a tiling.
+    //
+    // Hats consist of kites, which meet in sixes at the points of the lattice
+    // 2(m-n), 2(m+2n). Hats that fit together share one such kite grid, so new hats
+    // start on it, and rotations and flips are about a point where kites meet.
+    const freeA = 0.5;
+    const toCartesian = ([x, y]) => [freeA * (x + y * cos60), freeA * y * sin60];
+    const latticePoint = (m, n) => [2 * (m - n), 2 * (m + 2 * n)];
+    const toVec = ([x, y]) => xyab(x, 0, y, 0);
+    const toPoint = (v) => [v.x.a + v.x.b, v.y.a + v.y.b];
+
+    const nearestLatticePoint = (cx, cy) => {
+        const y = cy / sin60 / freeA;
+        const x = cx / freeA - y * cos60;
+        const n = (y - x) / 6;
+        const m = x / 2 + n;
+        let best = null;
+        for (const i of [Math.floor(m), Math.ceil(m)]) {
+            for (const j of [Math.floor(n), Math.ceil(n)]) {
+                const point = latticePoint(i, j);
+                const [px, py] = toCartesian(point);
+                const d = Math.hypot(px - cx, py - cy);
+                if (!best || d < best.d) {
+                    best = { d, point };
+                }
+            }
+        }
+        return best.point;
+    };
+
+    const nearestIntegerPoint = (cx, cy) => {
+        const y = cy / sin60 / freeA;
+        const x = cx / freeA - y * cos60;
+        const points = [Math.floor(x), Math.ceil(x)].flatMap(px => [Math.floor(y), Math.ceil(y)].map(py => [px, py]));
+        const distance = (point) => {
+            const [px, py] = toCartesian(point);
+            return Math.hypot(px - cx, py - cy);
+        };
+        return points.reduce((best, point) => distance(point) < distance(best) ? point : best);
+    };
+
+    // Lattice vectors from short to long
+    const latticeVectors = [];
+    for (let m = -15; m <= 15; m++) {
+        for (let n = -15; n <= 15; n++) {
+            latticeVectors.push(latticePoint(m, n));
+        }
+    }
+    latticeVectors.sort((p, q) => Math.hypot(...toCartesian(p)) - Math.hypot(...toCartesian(q)));
+
+    // The 8 kites of the hat, as [center, center + unit vector along the kite]
+    const isInside = ([x, y], polygon) => {
+        let inside = false;
+        polygon.forEach(([x1, y1], i) => {
+            const [x2, y2] = polygon[(i + 1) % polygon.length];
+            if ((y1 > y) != (y2 > y) && x < x1 + (y - y1) / (y2 - y1) * (x2 - x1)) {
+                inside = !inside;
+            }
+        });
+        return inside;
+    };
+    const hatKites = [];
+    for (const [x, y] of latticeVectors.slice(0, 37)) {
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]) {
+            const cell = [x + dx, y + dy];
+            if (isInside(toCartesian(cell), hatOutline.map(v => toCartesian(toPoint(v))))) {
+                hatKites.push([toVec([x, y]), toVec(cell)]);
+            }
+        }
+    }
+
+    const getKites = (affine) => hatKites.map(kite => kite.map(v => toPoint(affine.mulVec(v))));
+
+    // Every side of a hat is on a side or an altitude of the unit triangles, wherever the
+    // hat is. The altitudes cut a triangle into 6 cells, so overlaps are whole cells.
+    const hatCells = [];
+    const middle = (...points) => [0, 1].map(i => points.reduce((sum, point) => sum + point[i], 0) / points.length);
+    for (let x = -6; x <= 6; x++) {
+        for (let y = -6; y <= 6; y++) {
+            for (const triangle of [[[x, y], [x + 1, y], [x, y + 1]], [[x + 1, y], [x + 1, y + 1], [x, y + 1]]]) {
+                for (const p of triangle) {
+                    for (const q of triangle.filter(other => other != p)) {
+                        const cell = [p, middle(p, q), middle(...triangle)];
+                        if (isInside(toCartesian(middle(...cell)), hatOutline.map(v => toCartesian(toPoint(v))))) {
+                            hatCells.push({ corners: cell.map(toVec), center: toVec(middle(...cell)) });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Centers of cells are multiples of 1/18
+    const cellKey = ([x, y]) => `${Math.round(18 * x)},${Math.round(18 * y)}`;
+    const getCellCenters = (affine) => hatCells.map(cell => toPoint(affine.mulVec(cell.center)));
+
+    // The same for hats on the same kite grid, one of 12
+    const kiteGridKey = (affine) => {
+        const [x, y] = toPoint(affine.mulVec(hatOutline[0]));
+        const mod = (value, n) => (value % n + n) % n;
+        return `${mod(x, 2)},${mod(y - x, 6)}`;
+    };
+
+    const isFlipped = (m) => m.a * m.e - m.b * m.d < 0;
+
+    // One period of the kite grid: hexagons with a line from the center to each side
+    const kiteGridPath = [[0, 0], [3, 0], [0, 2], [3, 2], [1.5, 1]].map(([x, h]) => {
+        const at = (radius, deg) => {
+            const t = deg / 180 * Math.PI;
+            return `${x + radius * Math.cos(t)} ${h * sin60 + radius * Math.sin(t)}`;
+        };
+        return [0, 60, 120, 180, 240, 300].map(t =>
+            `M${at(0, 0)}L${at(sin60, t + 30)}M${at(1, t)}L${at(1, t + 60)}`).join('');
+    }).join('');
+
+    const animationPeriod = 8000; // ms for a: 0 -> 1 -> 0
+
+    const scale0 = { substitution: 16, free: 40 };
     const iteration0 = 3;
+    const maxIteration = 5; // 17711 hats, each step has about 7 times as many
     const a0 = 0.5;
 
     createApp({
@@ -154,32 +610,135 @@
                 height: window.innerHeight,
                 cx: 0,
                 cy: 0,
-                scale: scale0,
+                scale: scale0.substitution,
+                otherView: { cx: 0, cy: 0, scale: scale0.free }, // Of the mode that is not shown
                 mode: 'substitution',
                 iteration: iteration0,
                 a: a0,
+                animating: false,
                 coord: null,
                 hats: [],
                 hats2: [],
-                selected: [],
+                nextId: 1,
+                selected: [], // ids
+                pivot: null, // Lattice point to rotate and flip the selection about
+                drag: null,
+                undoStack: [],
+                redoStack: [],
                 moveHandler: null,
-                hatHeld: false,
+                kiteGridPath,
+                maxIteration,
                 svg: null,
                 options: {
                     showNodes: false,
+                    normalize: true,
+                    showGrid: true,
+                    showHints: false,
                 }
             }
         },
         computed: {
+            viewRect() {
+                const width = this.width / this.scale;
+                const height = this.height / this.scale;
+                return { x: this.cx - width / 2, y: this.cy - height / 2, width, height };
+            },
             svgViewBox() {
-                const x = this.cx - this.width / 2 / this.scale;
-                const y = this.cy - this.height / 2 / this.scale;
-                const w = this.width / this.scale;
-                const h = this.height / this.scale;
-                return `${x} ${y} ${w} ${h}`
+                const { x, y, width, height } = this.viewRect;
+                return `${x} ${y} ${width} ${height}`
+            },
+            freeHats() {
+                const hats = this.hats.map(({ id, affine }) => ({
+                    id,
+                    outline: this.getOutline(affine),
+                    flipped: isFlipped(affine),
+                    selected: this.selected.includes(id),
+                    misplaced: this.options.showHints && this.misplaced.has(id),
+                }));
+                return { others: hats.filter(hat => !hat.selected), selected: hats.filter(hat => hat.selected) };
+            },
+            // Hats that are not on the kite grid most hats share, so that they cannot
+            // be in one tiling with them. It does not matter where that grid is.
+            misplaced() {
+                const groups = new Map();
+                for (const { id, affine } of this.hats) {
+                    const key = kiteGridKey(affine);
+                    groups.set(key, [...(groups.get(key) ?? []), id]);
+                }
+                // If two grids are equally common, the hats that are being moved are the misplaced ones
+                const rank = (ids) => ids.length + ids.filter(id => !this.selected.includes(id)).length / 1e6;
+                const [, ...others] = [...groups.values()].sort((p, q) => rank(q) - rank(p));
+                return new Set(others.flat());
+            },
+            selectionCenter() {
+                return this.selected.length ? toCartesian(toPoint(this.pivot)) : null;
+            },
+            // The handle to rotate the selection with, above it or below where there is no room
+            knob() {
+                if (!this.selected.length || (this.drag && !this.drag.turning)) {
+                    return null;
+                }
+                const [x, y] = this.selectionCenter;
+                const radius = Math.max(...this.freeHats.selected.flatMap(hat => hat.outline.map(v => {
+                    const [px, py] = toCartesian(toPoint(v));
+                    return Math.hypot(px - x, py - y);
+                }))) + 20 / this.scale;
+                const below = this.height / 2 - (y + radius - this.cy) * this.scale < 12;
+                const angle = this.drag ? this.drag.angle : below ? -Math.PI / 2 : Math.PI / 2;
+                const at = (r) => [x + r * Math.cos(angle), y + r * Math.sin(angle)];
+                const [[x0, y0], [x1, y1]] = [at(0), at(radius)];
+                return { x0, y0, x: x1, y: y1, below };
+            },
+            overlapPath() {
+                const seen = new Set();
+                const overlaps = new Map();
+                for (const { affine } of this.hats) {
+                    getCellCenters(affine).forEach((center, i) => {
+                        const key = cellKey(center);
+                        if (seen.has(key)) {
+                            const corners = hatCells[i].corners.map(v => toCartesian(toPoint(affine.mulVec(v))).join(' '));
+                            overlaps.set(key, `M${corners.join('L')}Z`);
+                        }
+                        seen.add(key);
+                    });
+                }
+                return [...overlaps.values()].join('');
+            },
+            actionsStyle() {
+                const points = this.freeHats.selected
+                    .flatMap(hat => hat.outline.map(v => toCartesian(toPoint(v))));
+                const xs = points.map(([x]) => (x - this.cx) * this.scale + this.width / 2);
+                const ys = points.map(([, y]) => this.height / 2 - (y - this.cy) * this.scale);
+                const halfWidth = 105, height = 44;
+                const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+                const left = Math.max(halfWidth, Math.min(this.width - halfWidth, middle));
+                // On the other side of the selection than the knob
+                const beside = this.knob?.below ? Math.min(...ys) - height : Math.max(...ys) + 8;
+                const top = Math.max(4, Math.min(this.height - height, beside));
+                return { left: `${left}px`, top: `${top}px`, transform: 'translateX(-50%)' };
+            },
+            hint() {
+                if (this.mode == 'free' && this.options.showHints) {
+                    return 'Red area: hats overlap. Red outline: the hat is out of line with the others, so it cannot fit together with them';
+                }
+                if (this.mode == 'free') {
+                    return this.selected.length
+                        ? 'Drag to move, turn the knob to rotate, double-click to flip, Ctrl-click to select more'
+                        : 'Drag a hat to move it, double-click an empty place to add one';
+                }
+                if (this.options.showNodes && this.coord) {
+                    const { x, y } = this.coord;
+                    return `Node: a (${x.a}, ${y.a}), b (${x.b}, ${y.b})`;
+                }
+                return 'Drag to move the view, scroll to zoom';
             }
         },
         watch: {
+            mode() {
+                const { cx, cy, scale } = this;
+                Object.assign(this, this.otherView);
+                this.otherView = { cx, cy, scale };
+            },
             iteration() {
                 this.hats2 = this.construct(this.iteration);
             }
@@ -191,19 +750,37 @@
             reset() {
                 this.cx = 0;
                 this.cy = 0;
-                this.scale = scale0;
+                this.scale = scale0[this.mode];
+                this.animating = false;
                 this.a = a0;
                 this.iteration = iteration0;
             },
-            resize() {
-                this.width = window.innerWidth;
-                this.height = window.innerHeight;
-            },
-            clearSelected() {
-                for (hat of this.selected) {
-                    hat.selected = false;
+            toggleAnimation() {
+                this.animating = !this.animating;
+                if (!this.animating) {
+                    return;
                 }
-                this.selected = [];
+                // Start from the current a
+                const phase0 = Math.acos(1 - 2 * this.a);
+                let t0 = null;
+                const step = (t) => {
+                    if (!this.animating) {
+                        return;
+                    }
+                    t0 = t0 ?? t;
+                    this.a = (1 - Math.cos(phase0 + 2 * Math.PI * (t - t0) / animationPeriod)) / 2;
+                    requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+            },
+            resize() {
+                this.width = this.$refs.stage.clientWidth;
+                this.height = this.$refs.stage.clientHeight;
+            },
+            placeMenu(e) {
+                const rect = this.$refs.viewButton.getBoundingClientRect();
+                e.target.style.left = `${rect.left}px`;
+                e.target.style.top = `${rect.bottom + 4}px`;
             },
             getOutline(affine) {
                 const outline = [];
@@ -214,25 +791,19 @@
                 return outline;
             },
             getPolylinePoints(hat) {
-                const [a, b] = this.mode == 'substitution' ? [this.a, 1 - this.a] : [0.5, 0.5];
+                const [a, b] = this.mode == 'substitution' ? [this.a, 1 - this.a] : [freeA, freeA];
 
-                if (this.mode == 'free') {
-                    let affine = this.composeTmpAffine(hat).mul(hat.affine);
-
-                    if (hat.flip) {
-                        affine = affine.mul(Affine.flip());
-                    }
-
-                    hat.outline = this.getOutline(affine);
-                }
+                const [u, v] = this.options.normalize ? normalizer(a) : [1, 0];
 
                 let res = "";
                 let nodes = [];
                 for (let p of hat.outline) {
                     const x = a * p.x.a + b * p.x.b;
                     const y = a * p.y.a + b * p.y.b;
-                    const xx = x + y * cos60;
-                    const yy = y * sin60;
+                    const x0 = x + y * cos60;
+                    const y0 = y * sin60;
+                    const xx = u * x0 - v * y0;
+                    const yy = v * x0 + u * y0;
                     res += `${xx} ${yy} `
                     nodes.push({ v: p, ev: { x: xx, y: yy } });
                 }
@@ -241,7 +812,7 @@
             getMousePosition(e) {
                 const rect = this.svg.getBoundingClientRect()
                 const x = e.clientX - rect.left;
-                const y = this.height - e.clientY - rect.top;
+                const y = this.height - (e.clientY - rect.top);
                 return [x, y];
             },
             getMousePositionSVG(e) {
@@ -250,21 +821,17 @@
                 const y = (my - this.height / 2) / this.scale + this.cy;
                 return [x, y];
             },
-            convertToHexCoordRound(x, y) {
-                // const a = 1;
-                const b = -1 / Math.sqrt(3);
-                // const c = 0;
-                const d = 2 / Math.sqrt(3);
-                // TODO: Why is 2* needed?
-                const xx = Math.round(2 * (x + b * y));
-                const yy = Math.round(2 * (d * y));
-                return [xx, yy]
-            },
-            getMousePositionSVGHex(e) {
-                const [x, y] = this.getMousePositionSVG(e);
-                return this.convertToHexCoordRound(x, y);
-            },
             pointerDownHandler(e) {
+                this.svg.setPointerCapture(e.pointerId);
+                if (e.target.dataset.knob) {
+                    this.knobDownHandler(e);
+                    return;
+                }
+                const id = Number(e.target.dataset.id);
+                if (id) {
+                    this.hatDownHandler(e, id);
+                    return;
+                }
                 const [x0, y0] = this.getMousePosition(e);
                 const [cx0, cy0] = [this.cx, this.cy];
                 const handler = (e_) => {
@@ -275,47 +842,33 @@
                     this.cy = cy0 - dy;
                 }
                 this.moveHandler = handler;
-                this.clearSelected();
+                if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                    this.select([]);
+                }
             },
             pointerMoveHandler(e) {
                 if (this.moveHandler !== null) {
                     this.moveHandler(e);
                 }
             },
-            clearTmpAffine(hat) {
-                hat.tmpTransitionAffine = null;
-                hat.tmpRotationAffine = new Affine;
-            },
-            composeTmpAffine(hat) {
-                let affine = new Affine();
-                if (hat.tmpRotationAffine) {
-                    affine = hat.tmpRotationAffine.mul(affine);
-                }
-                if (hat.tmpTransitionAffine) {
-                    affine = hat.tmpTransitionAffine.mul(affine);
-                }
-                return affine;
-            },
             pointerUpHandler() {
-                this.hatHeld = false;
                 this.moveHandler = null;
-                for (hat of this.selected) {
-                    const tmpAffine = this.composeTmpAffine(hat);
-                    hat.affine = tmpAffine.mul(hat.affine);
-                    this.clearTmpAffine(hat);
+                if (this.drag) {
+                    const { id, before, only } = this.drag;
+                    this.drag = null;
+                    if (this.hats !== before) {
+                        this.remember(before);
+                    } else if (only) {
+                        this.select([id]);
+                    }
                 }
             },
             wheelHandler(e) {
                 e.stopPropagation();
                 e.preventDefault();
 
-                if (this.hatHeld) {
-                    // Hat rotation
-                    const rot = e.deltaY > 0 ? -1 : 1;
-                    for (hat of this.selected) {
-                        const affine = Affine.relativeRotation(xyab(hat.x0hex, 0, hat.y0hex, 0), rot);
-                        hat.tmpRotationAffine = hat.tmpRotationAffine.mul(affine);
-                    }
+                if (this.drag) {
+                    if (!this.drag.turning) this.rotateSelected(e.deltaY > 0 ? -1 : 1);
                 } else {
                     // Zoom in/out
                     const [x, y] = this.getMousePositionSVG(e);
@@ -326,50 +879,176 @@
                     this.scale /= r;
                 }
             },
-            hatSelect(e, hat, i) {
-                e.stopPropagation();
-
-                if (!hat.selected && !e.ctrlKey) {
-                    this.clearSelected();
+            hatDownHandler(e, id) {
+                const isSelected = this.selected.includes(id);
+                const more = e.ctrlKey || e.metaKey || e.shiftKey;
+                if (more && isSelected) {
+                    this.select(this.selected.filter(other => other != id));
+                    return;
+                }
+                if (!isSelected) {
+                    this.select(more ? [...this.selected, id] : [id]);
                 }
 
-                this.hatHeld = true;
-                if (!hat.selected) {
-                    this.selected.push(hat);
-                    hat.selected = true;
-                }
-
-                // Newly clicked hat is always front
-                // swap elements
-                const length = this.hats.length;
-                if (length > 1) {
-                    const tmp = this.hats[length - 1];
-                    this.hats[length - 1] = this.hats[i];
-                    this.hats[i] = tmp;
-                }
-
-                const [x0, y0] = this.getMousePositionSVGHex(e);
-                for (hat of this.selected) {
-                    hat.x0hex = x0;
-                    hat.y0hex = y0;
-                }
-                const handler = (e_) => {
-                    const [x, y] = this.getMousePositionSVGHex(e_);
-                    const dx = x - x0;
-                    const dy = y - y0;
-                    for (hat of this.selected) {
-                        hat.tmpTransitionAffine = Affine.transition(xyab(dx, 0, dy, 0));
+                const [x0, y0] = this.getMousePositionSVG(e);
+                let moved = [0, 0];
+                // A click on one of several selected hats selects only that one
+                this.drag = { id, before: this.hats, only: !more };
+                this.moveHandler = (e_) => {
+                    const [x, y] = this.getMousePositionSVG(e_);
+                    const to = nearestIntegerPoint(x - x0, y - y0);
+                    const step = [to[0] - moved[0], to[1] - moved[1]];
+                    if (step[0] || step[1]) {
+                        moved = to;
+                        this.transformSelected(Affine.transition(toVec(step)));
                     }
+                };
+            },
+            knobDownHandler(e) {
+                const [x0, y0] = this.selectionCenter;
+                const getAngle = (e_) => {
+                    const [x, y] = this.getMousePositionSVG(e_);
+                    return Math.atan2(y - y0, x - x0);
+                };
+                let last = getAngle(e);
+                let turned = 0;
+                let steps = 0;
+                const angle0 = last;
+                this.drag = { turning: true, angle: angle0, before: this.hats };
+                this.moveHandler = (e_) => {
+                    const angle = getAngle(e_);
+                    const change = angle - last;
+                    turned += Math.atan2(Math.sin(change), Math.cos(change));
+                    last = angle;
+                    const to = Math.round(turned / deg60);
+                    if (to != steps) {
+                        this.transformSelected(Affine.relativeRotation(this.pivot, to - steps));
+                        steps = to;
+                        this.drag.angle = angle0 + steps * deg60;
+                    }
+                };
+            },
+            doubleClickHandler(e) {
+                if (this.mode != 'free') {
+                    return;
                 }
-                this.moveHandler = handler;
+                // The event itself always goes to the svg because of the pointer capture
+                if (document.elementFromPoint(e.clientX, e.clientY)?.dataset.id) {
+                    this.flipSelected();
+                } else {
+                    this.addHat(...this.getMousePositionSVG(e));
+                }
             },
-            hatReflect(e, hat) {
-                e.stopPropagation();
-                hat.flip = !hat.flip;
+            keyHandler(e) {
+                if (this.mode != 'free' || this.drag || e.altKey) {
+                    return;
+                }
+                const key = e.key.toLowerCase();
+                const ctrl = e.ctrlKey || e.metaKey;
+                const actions = ctrl ? {
+                    z: () => e.shiftKey ? this.redo() : this.undo(),
+                    y: () => this.redo(),
+                    a: () => this.select(this.hats.map(hat => hat.id)),
+                } : {
+                    r: () => this.rotateSelected(e.shiftKey ? 1 : -1),
+                    f: () => this.flipSelected(),
+                    d: () => this.duplicateSelected(),
+                    delete: () => this.deleteSelected(),
+                    backspace: () => this.deleteSelected(),
+                    escape: () => this.select([]),
+                };
+                if (actions[key]) {
+                    e.preventDefault();
+                    actions[key]();
+                }
             },
-            createHat(e) {
-                const [x, y] = this.getMousePositionSVGHex(e);
-                this.hats.push({ affine: Affine.transition(xyab(x, 0, y, 0)), flip: false, tmpRotationAffine: new Affine() });
+            select(ids) {
+                this.selected = ids;
+                this.pivot = ids.length ? this.findPivot() : null;
+            },
+            // this.hats is always replaced and never modified, so that old states can be kept
+            remember(before) {
+                this.undoStack.push(before);
+                this.redoStack = [];
+            },
+            restore(from, to) {
+                if (from.length) {
+                    to.push(this.hats);
+                    this.hats = from.pop();
+                    this.select(this.selected.filter(id => this.hats.some(hat => hat.id == id)));
+                }
+            },
+            undo() {
+                this.restore(this.undoStack, this.redoStack);
+            },
+            redo() {
+                this.restore(this.redoStack, this.undoStack);
+            },
+            transformSelected(affine) {
+                const before = this.hats;
+                this.hats = before.map(hat => this.selected.includes(hat.id)
+                    ? { id: hat.id, affine: affine.mul(hat.affine) } : hat);
+                if (this.pivot) {
+                    this.pivot = affine.mulVec(this.pivot);
+                }
+                // A whole drag is remembered as one step when it ends
+                if (!this.drag) {
+                    this.remember(before);
+                }
+            },
+            // Kept while the selection stays the same, so that 6 rotations lead back
+            findPivot() {
+                const kites = this.hats.filter(hat => this.selected.includes(hat.id)).flatMap(hat => getKites(hat.affine));
+                const [x, y] = toCartesian(middle(...kites.map(kite => kite[1])));
+                const distance = (point) => {
+                    const [px, py] = toCartesian(point);
+                    return Math.hypot(px - x, py - y);
+                };
+                return toVec(kites.map(kite => kite[0])
+                    .reduce((best, point) => distance(point) < distance(best) ? point : best));
+            },
+            rotateSelected(r) {
+                if (this.selected.length) {
+                    this.transformSelected(Affine.relativeRotation(this.pivot, r));
+                }
+            },
+            flipSelected() {
+                if (this.selected.length) {
+                    const pivot = this.pivot;
+                    this.transformSelected(Affine.transition(pivot).mul(Affine.flip()).transition(vecMinus(pivot)));
+                }
+            },
+            deleteSelected() {
+                if (this.selected.length) {
+                    this.remember(this.hats);
+                    this.hats = this.hats.filter(hat => !this.selected.includes(hat.id));
+                    this.select([]);
+                }
+            },
+            // Adds the hats and selects them, at the nearest place without overlaps if findRoom
+            insert(affines, findRoom) {
+                let step = [0, 0];
+                if (findRoom) {
+                    const used = new Set(this.hats.flatMap(hat => getCellCenters(hat.affine).map(cellKey)));
+                    const cells = affines.flatMap(getCellCenters);
+                    step = latticeVectors.find(([dx, dy]) =>
+                        cells.every(([x, y]) => !used.has(cellKey([x + dx, y + dy])))) ?? step;
+                }
+                const added = affines.map(affine =>
+                    ({ id: this.nextId++, affine: Affine.transition(toVec(step)).mul(affine) }));
+                this.remember(this.hats);
+                this.hats = [...this.hats, ...added];
+                this.select(added.map(hat => hat.id));
+            },
+            addHat(x, y, findRoom = false) {
+                // The middle of the hat goes to (x, y)
+                const [mx, my] = toCartesian(middle(...hatKites.map(kite => toPoint(kite[1]))));
+                this.insert([Affine.transition(toVec(nearestLatticePoint(x - mx, y - my)))], findRoom);
+            },
+            duplicateSelected() {
+                if (this.selected.length) {
+                    this.insert(this.hats.filter(hat => this.selected.includes(hat.id)).map(hat => hat.affine), true);
+                }
             },
             construct(iteration) {
                 let hats = [];
@@ -415,10 +1094,10 @@
                 };
                 const traverse = (cluster, affine) => {
                     if (cluster.depth == 0) {
-                        hats.push({ affine: affine, color: 'white', outline: this.getOutline(affine) });
+                        hats.push({ affine: affine, flipped: false, outline: this.getOutline(affine) });
                         if (cluster.type == 3) {
-                            af = affine.mul(Affine.rotTransition(1, xyab(3, 1, 0, -2))).mul(Affine.flip());
-                            hats.push({ affine: af, color: 'DodgerBlue', outline: this.getOutline(af) });
+                            const af = affine.mul(Affine.rotTransition(1, xyab(3, 1, 0, -2))).mul(Affine.flip());
+                            hats.push({ affine: af, flipped: true, outline: this.getOutline(af) });
                         }
                     } else {
                         const n = cluster.type == 3 ? 6 : 7;
@@ -434,13 +1113,14 @@
         },
         mounted() {
             this.resize();
-            window.addEventListener('resize', this.resize);
+            new ResizeObserver(this.resize).observe(this.$refs.stage);
 
             this.svg = document.getElementById('main-svg');
             this.hats2 = this.construct(this.iteration);
-            this.hats = [
-                { affine: Affine.identity(), flip: false, tmpRotationAffine: Affine.identity() },
-            ];
+            this.hats = [{ id: this.nextId++, affine: Affine.identity() }];
+            window.addEventListener('keydown', this.keyHandler);
         },
     }).mount('#app')
 </script>
+</body>
+</html>
