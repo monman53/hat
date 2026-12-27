@@ -23,16 +23,18 @@ Play with the **hat**, the aperiodic monotile, in your browser: one shape that t
 
 ## Usage
 
+It works with a mouse and on touch screens, where a double-tap is a double-click.
+
 | | |
 | --- | --- |
 | Move the view | Drag the background |
-| Zoom | Scroll |
+| Zoom | Scroll, or pinch |
 | Add a hat | Double-click an empty place |
 | Move a hat | Drag it |
 | Rotate | Turn the knob, or R / Shift+R |
 | Flip | Double-click the hat, or F |
 | Duplicate, delete | D, Delete |
-| Select more | Ctrl-click or Shift-click |
+| Select more | Ctrl-click or Shift-click, or the Select more button |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
 
 Hats without a hint are not always part of a tiling of the whole plane: the hints only check overlaps and alignment.

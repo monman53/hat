@@ -87,6 +87,11 @@
         height: 100%;
     }
 
+    /* Without the address bar of phones */
+    #app {
+        height: 100dvh;
+    }
+
     body {
         color: var(--fg);
         background: var(--bg);
@@ -196,14 +201,43 @@
         padding: 8px 12px;
     }
 
-    @media (max-width: 700px) {
+    /* Everything in sight on phones, in more rows */
+    @media (max-width: 900px) {
+        header,
         .tools {
-            overflow-x: auto;
-            scrollbar-width: none;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            padding: 6px 12px;
         }
 
-        .tools>* {
-            flex-shrink: 0;
+        .tools {
+            gap: 6px;
+        }
+
+        /* The shape gets rows of its own, below the link */
+        header>.shape {
+            order: 1;
+        }
+
+        .group {
+            flex-wrap: wrap;
+            max-width: 100%;
+        }
+    }
+
+    /* Fingers need more room */
+    @media (pointer: coarse) {
+        button {
+            padding: 6px 10px;
+            touch-action: manipulation;
+        }
+
+        #view-menu label {
+            padding: 8px 0;
+        }
+
+        input[type='range'] {
+            height: 28px;
         }
     }
 
@@ -351,7 +385,7 @@
                 <output class="count">{{iteration}}</output>
                 <button aria-label="More iterations" :disabled="iteration == maxIteration" @click="iteration++">+</button>
             </div>
-            <div class="group">
+            <div class="group shape">
                 <label>Shape
                     <input type="range" min="0" max="1" step="0.001" v-model.number="a">
                 </label>
@@ -373,6 +407,7 @@
     <div class="tools">
         <template v-if="mode == 'free'">
             <button title="Or double-click the board" @click="addHat(cx, cy, true)">Add hat</button>
+            <button title="Or Ctrl-click hats" :class="{ on: multiple }" @click="multiple = !multiple">Select more</button>
             <button title="Ctrl+Z" :disabled="!undoStack.length" @click="undo">Undo</button>
             <button title="Ctrl+Shift+Z" :disabled="!redoStack.length" @click="redo">Redo</button>
             <button title="Show the kite grid" :class="{ on: options.showGrid }"
@@ -397,7 +432,7 @@
     <div id="stage" ref="stage">
         <svg id="main-svg" :view-box.camel="svgViewBox" :width="width" :height="height"
             @pointerdown="pointerDownHandler" @pointermove="pointerMoveHandler" @pointerup="pointerUpHandler"
-            @pointercancel="pointerUpHandler" @wheel="wheelHandler" @dblclick="doubleClickHandler">
+            @pointercancel="pointerUpHandler" @wheel="wheelHandler">
             <g v-if="mode == 'free'">
                 <g v-if="options.showGrid && scale >= 6">
                     <pattern id="kites" patternUnits="userSpaceOnUse" width="3" :height="Math.sqrt(3)">
@@ -413,7 +448,7 @@
                 <g v-if="knob" class="knob">
                     <line :x1="knob.x0" :y1="knob.y0" :x2="knob.x" :y2="knob.y" :stroke-width="1 / scale" />
                     <circle :cx="knob.x" :cy="knob.y" :r="6 / scale" :stroke-width="1.5 / scale" />
-                    <circle class="reach" data-knob="1" :cx="knob.x" :cy="knob.y" :r="16 / scale">
+                    <circle class="reach" data-knob="1" :cx="knob.x" :cy="knob.y" :r="(coarse ? 26 : 16) / scale">
                         <title>Turn to rotate</title>
                     </circle>
                 </g>
@@ -424,7 +459,8 @@
                 <g v-if="options.showNodes">
                     <g v-for="(hat, i) in hats2">
                         <g v-for="node in getPolylinePoints(hat).nodes">
-                            <circle :cx="node.ev.x" :cy="node.ev.y" r="0.15" @mouseover="coord = node.v" />
+                            <circle :cx="node.ev.x" :cy="node.ev.y" r="0.15" @pointerover="coord = node.v"
+                                @pointerdown="coord = node.v" />
                         </g>
                     </g>
                 </g>
@@ -603,6 +639,11 @@
     const maxIteration = 5; // 17711 hats, each step has about 7 times as many
     const a0 = 0.5;
 
+    // Fingers or mouse on the board, by pointerId
+    const pointers = new Map();
+    let pinched = false;
+    let lastTap = null;
+
     createApp({
         data() {
             return {
@@ -623,6 +664,8 @@
                 selected: [], // ids
                 pivot: null, // Lattice point to rotate and flip the selection about
                 drag: null,
+                multiple: false, // Clicks add to the selection, for touch screens without a Ctrl key
+                coarse: matchMedia('(pointer: coarse)').matches,
                 undoStack: [],
                 redoStack: [],
                 moveHandler: null,
@@ -682,7 +725,7 @@
                 const radius = Math.max(...this.freeHats.selected.flatMap(hat => hat.outline.map(v => {
                     const [px, py] = toCartesian(toPoint(v));
                     return Math.hypot(px - x, py - y);
-                }))) + 20 / this.scale;
+                }))) + (this.coarse ? 32 : 20) / this.scale;
                 const below = this.height / 2 - (y + radius - this.cy) * this.scale < 12;
                 const angle = this.drag ? this.drag.angle : below ? -Math.PI / 2 : Math.PI / 2;
                 const at = (r) => [x + r * Math.cos(angle), y + r * Math.sin(angle)];
@@ -709,7 +752,7 @@
                     .flatMap(hat => hat.outline.map(v => toCartesian(toPoint(v))));
                 const xs = points.map(([x]) => (x - this.cx) * this.scale + this.width / 2);
                 const ys = points.map(([, y]) => this.height / 2 - (y - this.cy) * this.scale);
-                const halfWidth = 105, height = 44;
+                const halfWidth = this.coarse ? 118 : 105, height = this.coarse ? 52 : 44;
                 const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
                 const left = Math.max(halfWidth, Math.min(this.width - halfWidth, middle));
                 // On the other side of the selection than the knob
@@ -723,14 +766,14 @@
                 }
                 if (this.mode == 'free') {
                     return this.selected.length
-                        ? 'Drag to move, turn the knob to rotate, double-click to flip, Ctrl-click to select more'
-                        : 'Drag a hat to move it, double-click an empty place to add one';
+                        ? `Drag to move, turn the knob to rotate, ${this.coarse ? 'double-tap' : 'double-click'} to flip`
+                        : `Drag a hat to move it, ${this.coarse ? 'double-tap' : 'double-click'} an empty place to add one`;
                 }
                 if (this.options.showNodes && this.coord) {
                     const { x, y } = this.coord;
                     return `Node: a (${x.a}, ${y.a}), b (${x.b}, ${y.b})`;
                 }
-                return 'Drag to move the view, scroll to zoom';
+                return `Drag to move the view, ${this.coarse ? 'pinch' : 'scroll'} to zoom`;
             }
         },
         watch: {
@@ -823,6 +866,15 @@
             },
             pointerDownHandler(e) {
                 this.svg.setPointerCapture(e.pointerId);
+                const position = this.getMousePosition(e);
+                pointers.set(e.pointerId, { start: position, position });
+                if (pointers.size == 2) {
+                    this.pinchHandler();
+                }
+                if (pointers.size > 1) {
+                    return;
+                }
+                pinched = false;
                 if (e.target.dataset.knob) {
                     this.knobDownHandler(e);
                     return;
@@ -842,16 +894,50 @@
                     this.cy = cy0 - dy;
                 }
                 this.moveHandler = handler;
-                if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                if (!this.selectsMore(e)) {
                     this.select([]);
                 }
             },
+            selectsMore(e) {
+                return this.multiple || e.ctrlKey || e.metaKey || e.shiftKey;
+            },
+            // Two fingers move and zoom the view
+            pinchHandler() {
+                pinched = true;
+                if (this.drag) {
+                    // The first finger did not mean to move a hat
+                    this.hats = this.drag.before;
+                    this.drag = null;
+                    this.select(this.selected);
+                }
+                const getPinch = () => {
+                    const [[x1, y1], [x2, y2]] = [...pointers.values()].map(pointer => pointer.position);
+                    return { x: (x1 + x2) / 2, y: (y1 + y2) / 2, distance: Math.max(1, Math.hypot(x2 - x1, y2 - y1)) };
+                };
+                const pinch0 = getPinch();
+                const scale0 = this.scale;
+                // The point of the board between the fingers stays there
+                const x0 = (pinch0.x - this.width / 2) / this.scale + this.cx;
+                const y0 = (pinch0.y - this.height / 2) / this.scale + this.cy;
+                this.moveHandler = () => {
+                    const pinch = getPinch();
+                    this.scale = scale0 * pinch.distance / pinch0.distance;
+                    this.cx = x0 - (pinch.x - this.width / 2) / this.scale;
+                    this.cy = y0 - (pinch.y - this.height / 2) / this.scale;
+                };
+            },
             pointerMoveHandler(e) {
+                const pointer = pointers.get(e.pointerId);
+                if (pointer) {
+                    pointer.position = this.getMousePosition(e);
+                }
                 if (this.moveHandler !== null) {
                     this.moveHandler(e);
                 }
             },
-            pointerUpHandler() {
+            pointerUpHandler(e) {
+                const pointer = pointers.get(e.pointerId);
+                pointers.delete(e.pointerId);
                 this.moveHandler = null;
                 if (this.drag) {
                     const { id, before, only } = this.drag;
@@ -861,6 +947,17 @@
                     } else if (only) {
                         this.select([id]);
                     }
+                }
+
+                // Browsers do not agree on double-click events for touch, so taps are counted here
+                const isNear = ([x1, y1], [x2, y2], distance) => Math.hypot(x2 - x1, y2 - y1) < distance;
+                if (!pointer || pinched || e.type == 'pointercancel' || !isNear(pointer.start, this.getMousePosition(e), 8)) {
+                    lastTap = null;
+                } else if (lastTap && e.timeStamp - lastTap.time < 400 && isNear(lastTap.position, pointer.start, 24)) {
+                    lastTap = null;
+                    this.doubleClickHandler(e);
+                } else {
+                    lastTap = { time: e.timeStamp, position: pointer.start };
                 }
             },
             wheelHandler(e) {
@@ -881,7 +978,7 @@
             },
             hatDownHandler(e, id) {
                 const isSelected = this.selected.includes(id);
-                const more = e.ctrlKey || e.metaKey || e.shiftKey;
+                const more = this.selectsMore(e);
                 if (more && isSelected) {
                     this.select(this.selected.filter(other => other != id));
                     return;
@@ -933,9 +1030,10 @@
                     return;
                 }
                 // The event itself always goes to the svg because of the pointer capture
-                if (document.elementFromPoint(e.clientX, e.clientY)?.dataset.id) {
+                const { id, knob } = document.elementFromPoint(e.clientX, e.clientY)?.dataset ?? {};
+                if (id) {
                     this.flipSelected();
-                } else {
+                } else if (!knob) {
                     this.addHat(...this.getMousePositionSVG(e));
                 }
             },
