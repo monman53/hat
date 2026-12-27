@@ -27,6 +27,8 @@ Play with the **hat**, the aperiodic monotile, in your browser: one shape that t
 - Every curve fits: all 14 sides have the same one, turned by 180° on every second side
 - A warning appears when the outline crosses itself
 
+The button at the top right of the picture shares what is in sight as a PNG image, in all modes.
+
 ## Usage
 
 It works with a mouse and on touch screens, where a double-tap is a double-click.

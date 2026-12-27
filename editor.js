@@ -324,7 +324,7 @@ const SideEditor = {
             }
         },
         onKey(e) {
-            if (this.drag || e.altKey) {
+            if (this.drag || e.altKey || document.querySelector('dialog[open]')) {
                 return;
             }
             const key = e.key.toLowerCase();

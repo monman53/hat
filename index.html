@@ -228,7 +228,8 @@
 
     /* Fingers need more room */
     @media (pointer: coarse) {
-        button {
+        button,
+        .button {
             padding: 6px 10px;
             touch-action: manipulation;
         }
@@ -466,6 +467,68 @@
         user-select: none;
     }
 
+    .button {
+        font: inherit;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 2px 8px;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .button:hover {
+        border-color: var(--muted);
+    }
+
+    .share {
+        display: flex;
+        margin-left: 8px;
+        padding: 3px 6px;
+    }
+
+    dialog {
+        margin: auto;
+        padding: 0;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+    }
+
+    dialog::backdrop {
+        background: rgb(0 0 0 / 0.4);
+    }
+
+    .sheet {
+        display: grid;
+        gap: 12px;
+        padding: 12px;
+        width: min(480px, 90vw);
+    }
+
+    .sheet img {
+        width: 100%;
+        max-height: 60vh;
+        object-fit: contain;
+        border: 1px solid var(--line);
+    }
+
+    .sheet nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .sheet .close {
+        margin-left: auto;
+    }
+
+    .sheet p {
+        color: var(--muted);
+    }
+
     .hint.warning {
         color: var(--hint);
     }
@@ -536,6 +599,7 @@
                     </div>
                 </template>
                 <output title="Pixels per unit">Scale {{humanReadable(scale)}}</output>
+                <share-button :make-image="makeImage" :name="shared.name" :text="shared.text"></share-button>
             </div>
             <div id="stage" ref="stage">
                 <canvas ref="canvas"></canvas>
@@ -581,6 +645,7 @@
 <script src="tiling.js"></script>
 <script src="side.js"></script>
 <script src="editor.js"></script>
+<script src="share.js"></script>
 <script>
     const { createApp, markRaw, toRaw } = Vue
 
@@ -760,7 +825,7 @@
     let lastTap = null;
 
     createApp({
-        components: { SideEditor },
+        components: { SideEditor, ShareButton },
         data() {
             return {
                 width: window.innerWidth,
@@ -841,6 +906,13 @@
                     spectre: () => ({ tiling: this.spectreTiling, points: this.spectrePoints, view, dark, curve: this.sideCurve }),
                     free: () => null,
                 }[this.mode]();
+            },
+            shared() {
+                return {
+                    substitution: { name: 'hat-tiling', text: 'A tiling of the hat, the aperiodic monotile' },
+                    free: { name: 'hats', text: 'My hats, the aperiodic monotile' },
+                    spectre: { name: 'spectre-tiling', text: 'My own Spectre, an aperiodic monotile' },
+                }[this.mode];
             },
             sideCurve() {
                 const curve = side.toCurve(sideState.nodes);
@@ -1016,8 +1088,35 @@
                     this.renderer.clear();
                     return;
                 }
-                const color = getComputedStyle(document.documentElement).getPropertyValue('--fg');
-                this.renderer.draw({ ...this.picture, color, markedColor: 'DodgerBlue' });
+                this.renderer.draw({ ...this.picture, ...this.getColors() });
+            },
+            getColors() {
+                const style = getComputedStyle(document.documentElement);
+                return { color: style.getPropertyValue('--fg'), markedColor: 'DodgerBlue' };
+            },
+            // What is in sight, without grid and selection, and with at least 1200 pixels on the shorter side
+            makeImage() {
+                const canvas = document.createElement('canvas');
+                const renderer = new TilingRenderer(canvas);
+                const { cx, cy, scale, width, height } = this;
+                const view = { cx, cy, scale, width, height };
+                const ratio = Math.max(window.devicePixelRatio || 1, 1200 / Math.min(width, height));
+                const { color, markedColor } = this.getColors();
+                const style = getComputedStyle(document.documentElement);
+                const [background, hint] = ['--bg', '--hint'].map(name => style.getPropertyValue(name));
+                if (this.picture) {
+                    renderer.draw({ ...this.picture, color, markedColor, background, ratio });
+                } else {
+                    const tiles = [...this.freeHats.others, ...this.freeHats.selected].map(hat => ({
+                        points: hat.outline.map(v => toCartesian(toPoint(v))),
+                        fill: hat.flipped ? markedColor : background,
+                        stroke: hat.misplaced ? hint : color,
+                    }));
+                    const overlap = this.options.showHints ? this.overlapPath : '';
+                    renderer.drawTiles({ tiles, overlap, overlapColor: hint, view, background, ratio });
+                }
+                return new Promise((resolve, reject) =>
+                    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No picture')), 'image/png'));
             },
             // Shows the coordinates of the node under the pointer
             findNode(e) {
@@ -1220,7 +1319,7 @@
                 }
             },
             keyHandler(e) {
-                if (this.mode != 'free' || this.drag || e.altKey) {
+                if (this.mode != 'free' || this.drag || e.altKey || document.querySelector('dialog[open]')) {
                     return;
                 }
                 const key = e.key.toLowerCase();

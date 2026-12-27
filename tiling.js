@@ -137,20 +137,31 @@ class TilingRenderer {
         this.made = { tiling, points, curve, marked, chunks };
     }
 
-    // view: { cx, cy, scale, width, height } with y up, dots: whether to draw the corners
-    draw({ tiling, points, curve = null, view, color, markedColor, dots = false }) {
-        this.makePaths(tiling, points, curve);
+    // Fits the canvas to the view { cx, cy, scale, width, height } with y up.
+    // ratio is the number of pixels of the canvas per pixel of the view.
+    setView({ cx, cy, scale, width, height }, ratio, background) {
         const { canvas, context } = this;
-        const { cx, cy, scale, width, height } = view;
-        const ratio = window.devicePixelRatio || 1;
         const [w, h] = [Math.round(width * ratio), Math.round(height * ratio)];
         if (canvas.width != w || canvas.height != h) {
             canvas.width = w;
             canvas.height = h;
         }
         this.clear();
+        if (background) {
+            context.fillStyle = background;
+            context.fillRect(0, 0, w, h);
+        }
         const s = scale * ratio;
         context.setTransform(s, 0, 0, -s, w / 2 - cx * s, h / 2 + cy * s);
+        context.lineCap = context.lineJoin = 'round';
+    }
+
+    // dots: whether to draw the corners
+    draw({ tiling, points, curve = null, view, color, markedColor, background, dots = false, ratio = window.devicePixelRatio || 1 }) {
+        this.makePaths(tiling, points, curve);
+        this.setView(view, ratio, background);
+        const { context } = this;
+        const { cx, cy, scale, width, height } = view;
         context.fillStyle = markedColor;
         context.fill(this.made.marked);
 
@@ -159,7 +170,6 @@ class TilingRenderer {
             x0 < cx + halfWidth && x1 > cx - halfWidth && y0 < cy + halfHeight && y1 > cy - halfHeight;
         context.strokeStyle = color;
         context.lineWidth = 0.1;
-        context.lineCap = context.lineJoin = 'round';
         for (const { path, box } of this.made.chunks) {
             if (isVisible(box)) {
                 context.stroke(path);
@@ -176,5 +186,25 @@ class TilingRenderer {
             }
             context.fill();
         }
+    }
+
+    // Single tiles on top of each other, as { points, fill, stroke }
+    drawTiles({ tiles, overlap, overlapColor, view, background, ratio }) {
+        this.setView(view, ratio, background);
+        const { context } = this;
+        context.lineWidth = 0.1;
+        for (const { points, fill, stroke } of tiles) {
+            const path = new Path2D();
+            points.forEach(([x, y]) => path.lineTo(x, y));
+            path.closePath();
+            context.fillStyle = fill;
+            context.fill(path);
+            context.strokeStyle = stroke;
+            context.stroke(path);
+        }
+        context.globalAlpha = 0.8;
+        context.fillStyle = overlapColor;
+        context.fill(new Path2D(overlap));
+        context.globalAlpha = 1;
     }
 }
